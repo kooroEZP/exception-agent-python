@@ -1,0 +1,90 @@
+# =============================================================
+# exception-agent-python - Docker Compose 编排
+# =============================================================
+# 一键启动完整的本地开发/测试环境：
+#   docker compose up -d
+#
+# 服务拓扑：
+#   exception-agent-python (FastAPI) ──> redis-stack (向量检索 + 会话/限流)
+#                                  ──> mysql (持久化存储)
+#
+# 端口映射说明（宿主机:容器）：
+#   8081:8080  - 应用 API
+#   6381:6379  - Redis Stack
+#   3307:3306  - MySQL
+# =============================================================
+
+services:
+  # ----- 应用服务 -----
+  exception-agent-python:
+    build: .
+    container_name: exception-agent-python
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    environment:
+      # AI 模型：从宿主机 .env 文件读取，未设置则使用默认值
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-sk-placeholder}
+      AI_MODEL_NAME: ${AI_MODEL_NAME:-gpt-4o-mini}
+      # Redis Stack：指向 docker compose 内部服务名
+      REDIS_STACK_HOST: redis-stack
+      REDIS_STACK_PORT: 6379
+      # Redis（会话/限流）：与 Redis Stack 共用同一实例
+      REDIS_HOST: redis-stack
+      REDIS_PORT: 6379
+      # MySQL
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: admin123456
+      MYSQL_DATABASE: exception_agent
+    depends_on:
+      # 等待依赖服务健康后再启动应用，避免连接失败
+      redis-stack:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+
+  # ----- Redis Stack（向量检索 + 通用缓存）-----
+  # redis-stack-server 包含 RediSearch、RedisJSON 等模块
+  # 支持向量相似度搜索（KNN）、全文检索和 JSON 文档存储
+  redis-stack:
+    image: redis/redis-stack-server:7.4.0-v0
+    container_name: pyagent-redis-stack
+    restart: unless-stopped
+    ports:
+      - "6381:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ----- MySQL 8.0（持久化存储）-----
+  # 用于存储用户对话历史、反馈记录等结构化数据
+  mysql:
+    image: mysql:8.0
+    container_name: pyagent-mysql
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: exception_agent
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: admin123456
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# ----- 持久化卷 -----
+volumes:
+  redis-data:   # Redis 数据持久化（RDB + AOF）
+  mysql-data:   # MySQL 数据持久化

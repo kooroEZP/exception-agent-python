@@ -1,0 +1,37 @@
+# =============================================================
+# Python 异常智能排障 Agent - 依赖清单
+# =============================================================
+# 安装方式：pip install -r requirements.txt
+# Python 版本要求：>= 3.11
+# =============================================================
+
+# ----- Web 框架 -----
+fastapi==0.111.0                # 高性能异步 Web 框架
+uvicorn[standard]==0.30.0       # ASGI 服务器（standard 包含 uvloop 等性能优化）
+
+# ----- 数据验证与配置 -----
+pydantic==2.7.4                 # 数据验证库（FastAPI 核心依赖）
+pydantic-settings==2.3.3        # 基于 pydantic 的配置管理（支持 .env 文件）
+
+# ----- LangChain 生态 -----
+langchain==0.2.5                # LLM 应用开发框架（链式调用、Agent 编排）
+langchain-openai==0.1.9         # LangChain 的 OpenAI 集成（ChatModel + Embeddings）
+langchain-core==0.2.9           # LangChain 核心抽象层
+langgraph==0.1.1                # LangGraph 状态图引擎（多步骤 Agent 工作流）
+
+# ----- 数值计算 -----
+numpy==1.26.4                   # 向量 float32 字节转换（Redis 向量检索依赖）
+
+# ----- 数据存储 -----
+redis==5.0.7                    # Redis 客户端（会话管理 + 向量检索 + 限流）
+
+# ----- AI 工具 -----
+tiktoken==0.7.0                 # OpenAI tokenizer（精确计算 token 数量）
+
+# ----- HTTP 客户端 -----
+httpx==0.27.0                   # 异步 HTTP 客户端（替代 requests 的异步方案）
+requests==2.32.3                # 同步 HTTP 客户端（兼容部分同步场景）
+
+# ----- 工具库 -----
+python-dotenv==1.0.1            # .env 文件加载器
+structlog==24.2.0               # 结构化日志库（生产环境 JSON 日志输出）
